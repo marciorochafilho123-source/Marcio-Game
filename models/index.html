@@ -1,0 +1,373 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>MARCIO GAME</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#91c9e8;font-family:Arial}
+canvas{display:block}
+#hud{position:fixed;top:12px;left:12px;color:white;z-index:5;text-shadow:0 2px 5px #000}
+#brand{font-size:21px;color:#36caff;font-weight:bold}
+#status{font-size:12px;margin-top:5px}
+#joystick{position:fixed;bottom:25px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;z-index:10;touch-action:none}
+#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#36caff}
+#look{position:fixed;right:0;bottom:0;width:48%;height:70%;z-index:4;touch-action:none}
+</style>
+</head>
+<body>
+
+<div id="hud">
+ <div id="brand">MARCIO GAME</div>
+ <div id="status">Carregando mundo 3D...</div>
+</div>
+<div id="joystick"><div id="stick"></div></div>
+<div id="look"></div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+
+import { GLTFLoader } from
+'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc9e5);
+scene.fog=new THREE.Fog(0x9bc9e5,90,260);
+
+const camera=new THREE.PerspectiveCamera(
+65,innerWidth/innerHeight,0.1,600
+);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+// Iluminação
+scene.add(new THREE.HemisphereLight(0xd7edff,0x53633e,2));
+
+const sun=new THREE.DirectionalLight(0xfff0d5,3);
+sun.position.set(-40,80,30);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
+
+// Oceano
+const waterGeometry=new THREE.PlaneGeometry(500,500,80,80);
+const water=new THREE.Mesh(
+ waterGeometry,
+ new THREE.MeshStandardMaterial({
+  color:0x087da6,
+  roughness:.25,
+  metalness:.25
+ })
+);
+water.rotation.x=-Math.PI/2;
+water.position.y=-1;
+scene.add(water);
+
+// Terreno
+const terrainGeometry=new THREE.PlaneGeometry(65,65,80,80);
+const pos=terrainGeometry.attributes.position;
+
+for(let i=0;i<pos.count;i++){
+ const x=pos.getX(i);
+ const y=pos.getY(i);
+ const h=1.5+
+ Math.sin(x*.22)*1.1+
+ Math.cos(y*.18)*.8+
+ Math.sin((x+y)*.13)*.6;
+ pos.setZ(i,h);
+}
+terrainGeometry.computeVertexNormals();
+
+const terrain=new THREE.Mesh(
+ terrainGeometry,
+ new THREE.MeshStandardMaterial({
+  color:0x568346,
+  roughness:1
+ })
+);
+terrain.rotation.x=-Math.PI/2;
+terrain.receiveShadow=true;
+scene.add(terrain);
+
+// Árvores
+function createTree(x,z,s){
+ const trunk=new THREE.Mesh(
+  new THREE.CylinderGeometry(.2*s,.35*s,3*s,10),
+  new THREE.MeshStandardMaterial({color:0x68452b})
+ );
+ trunk.position.set(x,1.5*s,z);
+ trunk.castShadow=true;
+ scene.add(trunk);
+
+ const leaves=new THREE.Mesh(
+  new THREE.SphereGeometry(1.6*s,14,12),
+  new THREE.MeshStandardMaterial({color:0x286b35,roughness:1})
+ );
+ leaves.position.set(x,3.4*s,z);
+ leaves.castShadow=true;
+ scene.add(leaves);
+}
+
+for(let i=0;i<65;i++){
+ const a=Math.random()*Math.PI*2;
+ const r=7+Math.random()*20;
+ createTree(Math.cos(a)*r,Math.sin(a)*r,.7+Math.random()*.7);
+}
+
+// Rochas
+for(let i=0;i<25;i++){
+ const rock=new THREE.Mesh(
+  new THREE.DodecahedronGeometry(.7+Math.random(),2),
+  new THREE.MeshStandardMaterial({color:0x77766e,roughness:1})
+ );
+ const a=Math.random()*Math.PI*2;
+ const r=5+Math.random()*23;
+ rock.position.set(Math.cos(a)*r,1.5,Math.sin(a)*r);
+ rock.castShadow=true;
+ scene.add(rock);
+}
+
+// Chão inicial
+const floor=new THREE.Mesh(
+ new THREE.CircleGeometry(32,64),
+ new THREE.MeshStandardMaterial({color:0x568346})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=1.45;
+scene.add(floor);
+
+// Grupo do jogador
+const player=new THREE.Group();
+player.position.set(0,1.5,0);
+scene.add(player);
+
+// Sombra no chão
+const shadow=new THREE.Mesh(
+ new THREE.CircleGeometry(1,24),
+ new THREE.MeshBasicMaterial({color:0x17251a,transparent:true,opacity:.25})
+);
+shadow.rotation.x=-Math.PI/2;
+shadow.position.y=1.49;
+player.add(shadow);
+
+// Modelo humano GLB
+let mixer=null;
+let model=null;
+let walkAction=null;
+let idleAction=null;
+const clock=new THREE.Clock();
+
+const status=document.getElementById('status');
+const loader=new GLTFLoader();
+
+loader.load(
+ 'models/Man-base-character.glb',
+ function(gltf){
+  model=gltf.scene;
+
+  const box=new THREE.Box3().setFromObject(model);
+  const size=box.getSize(new THREE.Vector3());
+
+  const maxDimension=Math.max(size.x,size.y,size.z);
+  const scale=2.8/maxDimension;
+  model.scale.setScalar(scale);
+
+  const scaledBox=new THREE.Box3().setFromObject(model);
+  model.position.y-=scaledBox.min.y;
+
+  model.traverse(obj=>{
+   if(obj.isMesh){
+    obj.castShadow=true;
+    obj.receiveShadow=true;
+   }
+  });
+
+  player.add(model);
+
+  if(gltf.animations.length){
+   mixer=new THREE.AnimationMixer(model);
+
+   const idle=gltf.animations.find(a=>
+    /idle|stand/i.test(a.name)
+   );
+
+   const walk=gltf.animations.find(a=>
+    /walk|run/i.test(a.name)
+   );
+
+   if(idle){
+    idleAction=mixer.clipAction(idle);
+    idleAction.play();
+   }
+
+   if(walk){
+    walkAction=mixer.clipAction(walk);
+   }
+  }
+
+  status.textContent='Personagem 3D carregado!';
+ },
+ undefined,
+ function(error){
+  console.error(error);
+  status.textContent='Erro ao carregar personagem. Confira o arquivo GLB.';
+ }
+);
+
+// Câmera
+let yaw=0;
+let pitch=.2;
+
+function updateCamera(){
+ const d=7;
+ camera.position.set(
+  player.position.x+Math.sin(yaw)*d,
+  player.position.y+3+pitch*2,
+  player.position.z+Math.cos(yaw)*d
+ );
+ camera.lookAt(
+  player.position.x,
+  player.position.y+1.3,
+  player.position.z
+ );
+}
+
+// Joystick
+const joy=document.getElementById('joystick');
+const stick=document.getElementById('stick');
+let moveX=0,moveY=0,joyId=null;
+
+joy.addEventListener('pointerdown',e=>{
+ joyId=e.pointerId;
+ joy.setPointerCapture(e.pointerId);
+ joyMove(e);
+});
+
+joy.addEventListener('pointermove',e=>{
+ if(e.pointerId===joyId)joyMove(e);
+});
+
+function joyMove(e){
+ const r=joy.getBoundingClientRect();
+ let x=e.clientX-r.left-r.width/2;
+ let y=e.clientY-r.top-r.height/2;
+ const d=Math.hypot(x,y);
+ if(d>35){x=x/d*35;y=y/d*35}
+ moveX=x/35;
+ moveY=y/35;
+ stick.style.transform=`translate(${x}px,${y}px)`;
+}
+
+function resetJoy(){
+ joyId=null;
+ moveX=0;
+ moveY=0;
+ stick.style.transform='translate(0,0)';
+}
+joy.addEventListener('pointerup',resetJoy);
+joy.addEventListener('pointercancel',resetJoy);
+
+// Câmera por toque
+const look=document.getElementById('look');
+let lookId=null,lastX=0,lastY=0;
+
+look.addEventListener('pointerdown',e=>{
+ lookId=e.pointerId;
+ look.setPointerCapture(e.pointerId);
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+look.addEventListener('pointermove',e=>{
+ if(e.pointerId!==lookId)return;
+ yaw-=(e.clientX-lastX)*.006;
+ pitch=Math.max(-.3,Math.min(1,pitch-(e.clientY-lastY)*.004));
+ lastX=e.clientX;
+ lastY=e.clientY;
+});
+
+look.addEventListener('pointerup',()=>lookId=null);
+
+// Teclado
+const keys={};
+addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+
+// Loop
+function animate(){
+ requestAnimationFrame(animate);
+
+ const dt=Math.min(clock.getDelta(),.05);
+ let x=moveX;
+ let y=moveY;
+
+ if(keys.w)y=-1;
+ if(keys.s)y=1;
+ if(keys.a)x=-1;
+ if(keys.d)x=1;
+
+ const moving=Math.abs(x)+Math.abs(y)>.1;
+
+ const speed=7*dt;
+ player.position.x+=(x*Math.cos(yaw)-y*Math.sin(yaw))*speed;
+ player.position.z+=(x*Math.sin(yaw)+y*Math.cos(yaw))*speed;
+
+ const distance=Math.hypot(player.position.x,player.position.z);
+ if(distance>25){
+  player.position.x*=25/distance;
+  player.position.z*=25/distance;
+ }
+
+ if(moving){
+  player.rotation.y=yaw+Math.PI;
+ }
+
+ if(mixer){
+  mixer.update(dt);
+
+  if(moving&&walkAction){
+   idleAction?.fadeOut(.2);
+   walkAction.reset().fadeIn(.2).play();
+  }else if(walkAction&&walkAction.isRunning()){
+   walkAction.fadeOut(.2);
+   idleAction?.reset().fadeIn(.2).play();
+  }
+ }
+
+ const p=waterGeometry.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const a=p.getX(i);
+  const b=p.getY(i);
+  p.setZ(i,
+   Math.sin(a*.12+clock.elapsedTime)*.12+
+   Math.cos(b*.16+clock.elapsedTime*.8)*.09
+  );
+ }
+ p.needsUpdate=true;
+ waterGeometry.computeVertexNormals();
+
+ updateCamera();
+ renderer.render(scene,camera);
+}
+
+updateCamera();
+animate();
+
+addEventListener('resize',()=>{
+ camera.aspect=innerWidth/innerHeight;
+ camera.updateProjectionMatrix();
+ renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+</html>
