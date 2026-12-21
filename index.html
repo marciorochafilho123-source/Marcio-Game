@@ -3,95 +3,26 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>MARCIO GAME 3D</title>
 
 <style>
-* { box-sizing: border-box; }
-body {
-  margin: 0;
-  overflow: hidden;
-  background: #101820;
-  font-family: Arial, sans-serif;
-  color: white;
-}
-#game { position: fixed; inset: 0; }
-#loading {
-  position: fixed;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  background: #101820;
-  text-align: center;
-  padding: 25px;
-}
-#loading h1 { color: #20baff; }
-#status { color: #ddd; font-size: 14px; }
-#error {
-  color: #ff8585;
-  max-width: 320px;
-  font-size: 13px;
-  margin-top: 12px;
-}
-#hud {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  z-index: 5;
-  background: #071522bb;
-  border: 1px solid #20baff;
-  border-radius: 10px;
-  padding: 10px 14px;
-  font-size: 13px;
-}
-#controls {
-  position: fixed;
-  bottom: 22px;
-  left: 20px;
-  z-index: 6;
-  display: grid;
-  grid-template-columns: 55px 55px 55px;
-  grid-template-rows: 55px 55px;
-  gap: 5px;
-}
-.control {
-  border: 1px solid #52caff;
-  border-radius: 14px;
-  color: white;
-  background: #071d32bb;
-  font-size: 23px;
-  touch-action: none;
-}
-#up { grid-column: 2; }
-#left { grid-column: 1; grid-row: 2; }
-#down { grid-column: 2; grid-row: 2; }
-#right { grid-column: 3; grid-row: 2; }
-#look {
-  position: fixed;
-  right: 18px;
-  bottom: 28px;
-  z-index: 6;
-  width: 90px;
-  height: 90px;
-  border-radius: 50%;
-  border: 2px solid #52caff;
-  background: #071d32aa;
-  color: white;
-  font-size: 12px;
-  touch-action: none;
-}
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#101820;font-family:Arial;color:white}
+#game{position:fixed;inset:0}
+#loading{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;flex-direction:column;background:#101820;text-align:center;padding:25px}
+#loading h1{color:#20baff}
+#status{color:#ddd;font-size:14px}
+#error{color:#ff8585;max-width:320px;font-size:13px;margin-top:12px}
+#hud{position:fixed;top:12px;left:12px;z-index:5;background:#071522bb;border:1px solid #20baff;border-radius:10px;padding:10px 14px;font-size:13px}
+#joystick{position:fixed;left:20px;bottom:22px;z-index:6;width:132px;height:132px;border-radius:50%;border:2px solid #52caff;background:#071d32aa;display:grid;place-items:center;touch-action:none}
+#stick{width:54px;height:54px;border-radius:50%;border:2px solid #d8f4ff;background:#168acbcc;pointer-events:none}
+#run{position:fixed;right:24px;bottom:28px;z-index:6;width:82px;height:58px;border-radius:16px;border:2px solid #52caff;background:#071d32dd;color:white;font-weight:bold;font-size:14px;touch-action:none}
+#look{position:fixed;right:24px;top:90px;z-index:6;width:90px;height:90px;border-radius:50%;border:2px solid #52caff;background:#071d32aa;color:white;font-size:12px;touch-action:none}
 </style>
 
 <script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
-}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}
 </script>
 </head>
 
@@ -99,348 +30,330 @@ body {
 <div id="game"></div>
 
 <div id="loading">
-  <h1>MARCIO GAME</h1>
-  <p id="status">Carregando mundo 3D...</p>
-  <p id="error"></p>
+<h1>MARCIO GAME</h1>
+<p id="status">Carregando mundo 3D...</p>
+<p id="error"></p>
 </div>
 
 <div id="hud">
-  MARCIO GAME<br>
-  <span id="position">Preparando mundo...</span>
+MARCIO GAME<br>
+<span id="position">Preparando mundo...</span>
 </div>
 
-<div id="controls">
-  <button class="control" id="up">▲</button>
-  <button class="control" id="left">◀</button>
-  <button class="control" id="down">▼</button>
-  <button class="control" id="right">▶</button>
-</div>
+<div id="joystick"><div id="stick"></div></div>
+<button id="run">CORRER</button>
 <button id="look">MOVER<br>CÂMERA</button>
 
 <script type="module">
 import * as THREE from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 
-const status = document.getElementById("status");
-const errorBox = document.getElementById("error");
-const loading = document.getElementById("loading");
+const status=document.getElementById("status");
+const errorBox=document.getElementById("error");
+const loading=document.getElementById("loading");
 
-function showError(message) {
-  status.textContent = "O jogo iniciou com um problema.";
-  errorBox.textContent = message;
+function showError(message){
+status.textContent="O jogo iniciou com um problema.";
+errorBox.textContent=message;
 }
 
-let scene, camera, renderer, player, mixer;
-let actions = {};
-let activeAction = null;
-let clock = new THREE.Clock();
-let yaw = 0;
-let moving = false;
+let scene,camera,renderer,player,mixer;
+let clock=new THREE.Clock();
+let yaw=0;
+let moving=false;
 
-const keys = {};
-const touch = { forward: false, back: false, left: false, right: false };
+const keys={};
+const touch={forward:false,back:false,left:false,right:false,run:false};
 
-try {
-  status.textContent = "Preparando cenário 3D...";
+try{
+status.textContent="Preparando cenário 3D...";
 
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x8bc8ed);
-  scene.fog = new THREE.Fog(0x8bc8ed, 70, 230);
+scene=new THREE.Scene();
+scene.background=new THREE.Color(0x8bc8ed);
+scene.fog=new THREE.Fog(0x8bc8ed,70,230);
 
-  camera = new THREE.PerspectiveCamera(
-    65, window.innerWidth / window.innerHeight, 0.1, 500
-  );
+camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,0.1,500);
 
-  renderer = new THREE.WebGLRenderer({ antialias: true });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
-  document.getElementById("game").appendChild(renderer.domElement);
+renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure=1.15;
+document.getElementById("game").appendChild(renderer.domElement);
 
-  // Iluminação
-  scene.add(new THREE.HemisphereLight(0xd8efff, 0x50603b, 2));
+scene.add(new THREE.HemisphereLight(0xd8efff,0x50603b,2));
 
-  const sun = new THREE.DirectionalLight(0xfff0d5, 3);
-  sun.position.set(-40, 70, 35);
-  sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
-  scene.add(sun);
+const sun=new THREE.DirectionalLight(0xfff0d5,3);
+sun.position.set(-40,70,35);
+sun.castShadow=true;
+sun.shadow.mapSize.set(2048,2048);
+scene.add(sun);
 
-  // Terreno com pequenas elevações
-  const terrainGeometry = new THREE.PlaneGeometry(240, 240, 100, 100);
-  const vertices = terrainGeometry.attributes.position;
+const terrainGeometry=new THREE.PlaneGeometry(240,240,100,100);
+const vertices=terrainGeometry.attributes.position;
 
-  for (let i = 0; i < vertices.count; i++) {
-    const x = vertices.getX(i);
-    const y = vertices.getY(i);
-    const h =
-      Math.sin(x * 0.045) * 1.8 +
-      Math.cos(y * 0.055) * 1.5 +
-      Math.sin((x + y) * 0.025) * 2;
-    vertices.setZ(i, h);
-  }
+for(let i=0;i<vertices.count;i++){
+const x=vertices.getX(i);
+const y=vertices.getY(i);
+const h=Math.sin(x*.045)*1.8+Math.cos(y*.055)*1.5+Math.sin((x+y)*.025)*2;
+vertices.setZ(i,h);
+}
 
-  terrainGeometry.computeVertexNormals();
-  const ground = new THREE.Mesh(
-    terrainGeometry,
-    new THREE.MeshStandardMaterial({
-      color: 0x527c43,
-      roughness: 1
-    })
-  );
-  ground.rotation.x = -Math.PI / 2;
-  ground.receiveShadow = true;
-  scene.add(ground);
+terrainGeometry.computeVertexNormals();
 
-  // Água
-  const water = new THREE.Mesh(
-    new THREE.PlaneGeometry(240, 240),
-    new THREE.MeshStandardMaterial({
-      color: 0x287fba,
-      roughness: 0.22,
-      metalness: 0.1,
-      transparent: true,
-      opacity: 0.85
-    })
-  );
-  water.rotation.x = -Math.PI / 2;
-  water.position.y = -1.8;
-  scene.add(water);
+const ground=new THREE.Mesh(
+terrainGeometry,
+new THREE.MeshStandardMaterial({color:0x527c43,roughness:1})
+);
+ground.rotation.x=-Math.PI/2;
+ground.receiveShadow=true;
+scene.add(ground);
 
-  // Árvores
-  function makeTree(x, z, scale = 1) {
-    const tree = new THREE.Group();
+const water=new THREE.Mesh(
+new THREE.PlaneGeometry(240,240),
+new THREE.MeshStandardMaterial({color:0x287fba,roughness:.22,metalness:.1,transparent:true,opacity:.85})
+);
+water.rotation.x=-Math.PI/2;
+water.position.y=-1.8;
+scene.add(water);
 
-    const trunk = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.25, 0.4, 3, 7),
-      new THREE.MeshStandardMaterial({ color: 0x65452c })
-    );
-    trunk.position.y = 1.5;
-    trunk.castShadow = true;
-    tree.add(trunk);
+function makeTree(x,z,scale=1){
+const tree=new THREE.Group();
 
-    const leaves = new THREE.Mesh(
-      new THREE.ConeGeometry(2, 5, 8),
-      new THREE.MeshStandardMaterial({ color: 0x285d32 })
-    );
-    leaves.position.y = 4.5;
-    leaves.castShadow = true;
-    tree.add(leaves);
+const trunk=new THREE.Mesh(
+new THREE.CylinderGeometry(.25,.4,3,7),
+new THREE.MeshStandardMaterial({color:0x65452c})
+);
+trunk.position.y=1.5;
+trunk.castShadow=true;
+tree.add(trunk);
 
-    tree.position.set(x, 0, z);
-    tree.scale.setScalar(scale);
-    scene.add(tree);
-  }
+const leaves=new THREE.Mesh(
+new THREE.ConeGeometry(2,5,8),
+new THREE.MeshStandardMaterial({color:0x285d32})
+);
+leaves.position.y=4.5;
+leaves.castShadow=true;
+tree.add(leaves);
 
-  for (let i = 0; i < 100; i++) {
-    const x = (Math.random() - 0.5) * 190;
-    const z = (Math.random() - 0.5) * 190;
-    if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;
-    makeTree(x, z, 0.7 + Math.random() * 0.7);
-  }
+tree.position.set(x,0,z);
+tree.scale.setScalar(scale);
+scene.add(tree);
+}
 
-  // Pedras
-  for (let i = 0; i < 45; i++) {
-    const rock = new THREE.Mesh(
-      new THREE.DodecahedronGeometry(1 + Math.random() * 1.3, 1),
-      new THREE.MeshStandardMaterial({ color: 0x777c7d, roughness: 1 })
-    );
-    rock.position.set(
-      (Math.random() - 0.5) * 180,
-      0.6,
-      (Math.random() - 0.5) * 180
-    );
-    rock.scale.y = 0.65;
-    rock.castShadow = true;
-    scene.add(rock);
-  }
+for(let i=0;i<100;i++){
+const x=(Math.random()-.5)*190;
+const z=(Math.random()-.5)*190;
+if(Math.abs(x)<12&&Math.abs(z)<12)continue;
+makeTree(x,z,.7+Math.random()*.7);
+}
 
-  // Personagem
-  player = new THREE.Group();
-  player.position.set(0, 0, 0);
-  scene.add(player);
+for(let i=0;i<45;i++){
+const rock=new THREE.Mesh(
+new THREE.DodecahedronGeometry(1+Math.random()*1.3,1),
+new THREE.MeshStandardMaterial({color:0x777c7d,roughness:1})
+);
+rock.position.set((Math.random()-.5)*180,.6,(Math.random()-.5)*180);
+rock.scale.y=.65;
+rock.castShadow=true;
+scene.add(rock);
+}
 
-  status.textContent = "Carregando personagem 3D...";
+player=new THREE.Group();
+player.position.set(0,0,0);
+scene.add(player);
 
-  const loader = new GLTFLoader();
+status.textContent="Carregando personagem 3D...";
 
-  loader.load(
-    "./models/Man-base-character.glb",
+const loader=new GLTFLoader();
 
-    (gltf) => {
-      const model = gltf.scene;
+loader.load(
+"./models/Man-base-character.glb",
+(gltf)=>{
+const model=gltf.scene;
+const box=new THREE.Box3().setFromObject(model);
+const size=new THREE.Vector3();
+box.getSize(size);
 
-      const box = new THREE.Box3().setFromObject(model);
-      const size = new THREE.Vector3();
-      box.getSize(size);
+const maxDimension=Math.max(size.x,size.y,size.z);
+if(maxDimension>0)model.scale.setScalar(2.8/maxDimension);
 
-      const maxDimension = Math.max(size.x, size.y, size.z);
-      if (maxDimension > 0) {
-        model.scale.setScalar(2.8 / maxDimension);
-      }
+const scaledBox=new THREE.Box3().setFromObject(model);
+model.position.y-=scaledBox.min.y;
 
-      const scaledBox = new THREE.Box3().setFromObject(model);
-      model.position.y -= scaledBox.min.y;
+model.traverse(obj=>{
+if(obj.isMesh){
+obj.castShadow=true;
+obj.receiveShadow=true;
+}
+});
 
-      model.traverse((obj) => {
-        if (obj.isMesh) {
-          obj.castShadow = true;
-          obj.receiveShadow = true;
-        }
-      });
+player.add(model);
 
-      player.add(model);
+if(gltf.animations&&gltf.animations.length){
+mixer=new THREE.AnimationMixer(model);
+const idle=gltf.animations.find(a=>/idle|stand|breath/i.test(a.name))||gltf.animations[0];
+mixer.clipAction(idle).play();
+}
 
-      if (gltf.animations && gltf.animations.length) {
-        mixer = new THREE.AnimationMixer(model);
+status.textContent="Mundo 3D pronto!";
+setTimeout(()=>loading.style.display="none",700);
+},
+(progress)=>{
+if(progress.total>0){
+status.textContent="Carregando personagem: "+Math.round(progress.loaded/progress.total*100)+"%";
+}
+},
+(err)=>{
+console.error(err);
+showError("Não foi possível carregar models/Man-base-character.glb. Confira o nome e a pasta do arquivo.");
+}
+);
 
-        gltf.animations.forEach((clip) => {
-          actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
-        });
+window.addEventListener("keydown",e=>keys[e.key.toLowerCase()]=true);
+window.addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
 
-        const idle = gltf.animations.find(a =>
-          /idle|stand|breath/i.test(a.name)
-        ) || gltf.animations[0];
+// JOYSTICK
+const joystick=document.getElementById("joystick");
+const stick=document.getElementById("stick");
+let joyPointer=null;
 
-        activeAction = mixer.clipAction(idle);
-        activeAction.play();
-      }
+function moveStick(e){
+const r=joystick.getBoundingClientRect();
+const dx=e.clientX-(r.left+r.width/2);
+const dy=e.clientY-(r.top+r.height/2);
+const max=43;
+const len=Math.hypot(dx,dy)||1;
+const scale=Math.min(1,max/len);
+const x=dx*scale;
+const y=dy*scale;
 
-      status.textContent = "Mundo 3D pronto!";
-      setTimeout(() => loading.style.display = "none", 700);
-    },
+stick.style.transform=`translate(${x}px,${y}px)`;
+touch.left=x<-12;
+touch.right=x>12;
+touch.forward=y<-12;
+touch.back=y>12;
+}
 
-    (progress) => {
-      if (progress.total > 0) {
-        const percent = Math.round(progress.loaded / progress.total * 100);
-        status.textContent = "Carregando personagem: " + percent + "%";
-      }
-    },
+joystick.addEventListener("pointerdown",e=>{
+e.preventDefault();
+joyPointer=e.pointerId;
+joystick.setPointerCapture(e.pointerId);
+moveStick(e);
+});
 
-    (err) => {
-      console.error(err);
-      showError(
-        "Não foi possível carregar models/Man-base-character.glb. " +
-        "Confira se o arquivo está na pasta models e se o GitHub Pages está publicado."
-      );
-    }
-  );
+joystick.addEventListener("pointermove",e=>{
+if(e.pointerId===joyPointer)moveStick(e);
+});
 
-  // Controles de teclado
-  window.addEventListener("keydown", e => {
-    keys[e.key.toLowerCase()] = true;
-  });
-  window.addEventListener("keyup", e => {
-    keys[e.key.toLowerCase()] = false;
-  });
+function releaseStick(){
+joyPointer=null;
+stick.style.transform="translate(0,0)";
+touch.forward=touch.back=touch.left=touch.right=false;
+}
 
-  function bindButton(id, property) {
-    const button = document.getElementById(id);
-    button.addEventListener("pointerdown", e => {
-      e.preventDefault();
-      touch[property] = true;
-    });
-    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
-      button.addEventListener(event, () => touch[property] = false);
-    });
-  }
+joystick.addEventListener("pointerup",releaseStick);
+joystick.addEventListener("pointercancel",releaseStick);
 
-  bindButton("up", "forward");
-  bindButton("down", "back");
-  bindButton("left", "left");
-  bindButton("right", "right");
+// CORRER
+const runButton=document.getElementById("run");
 
-  // Câmera: arrastar o botão direito para olhar ao redor
-  const look = document.getElementById("look");
-  let lastX = null;
+runButton.addEventListener("pointerdown",e=>{
+e.preventDefault();
+touch.run=true;
+});
 
-  look.addEventListener("pointerdown", e => {
-    lastX = e.clientX;
-    look.setPointerCapture(e.pointerId);
-  });
+["pointerup","pointercancel","pointerleave"].forEach(ev=>{
+runButton.addEventListener(ev,()=>touch.run=false);
+});
 
-  look.addEventListener("pointermove", e => {
-    if (lastX !== null) {
-      yaw -= (e.clientX - lastX) * 0.008;
-      lastX = e.clientX;
-    }
-  });
+// CÂMERA
+const look=document.getElementById("look");
+let lastX=null;
 
-  look.addEventListener("pointerup", () => lastX = null);
-  look.addEventListener("pointercancel", () => lastX = null);
+look.addEventListener("pointerdown",e=>{
+lastX=e.clientX;
+look.setPointerCapture(e.pointerId);
+});
 
-  // Animação
-  function animate() {
-    requestAnimationFrame(animate);
+look.addEventListener("pointermove",e=>{
+if(lastX!==null){
+yaw-=(e.clientX-lastX)*.008;
+lastX=e.clientX;
+}
+});
 
-    const delta = Math.min(clock.getDelta(), 0.05);
+look.addEventListener("pointerup",()=>lastX=null);
+look.addEventListener("pointercancel",()=>lastX=null);
 
-    const forward =
-      keys["w"] || keys["arrowup"] || touch.forward;
-    const backward =
-      keys["s"] || keys["arrowdown"] || touch.back;
-    const left =
-      keys["a"] || keys["arrowleft"] || touch.left;
-    const right =
-      keys["d"] || keys["arrowright"] || touch.right;
+// ANIMAÇÃO
+function animate(){
+requestAnimationFrame(animate);
 
-    moving = forward || backward || left || right;
+const delta=Math.min(clock.getDelta(),.05);
 
-    if (player) {
-      const direction = new THREE.Vector3();
+const forward=keys["w"]||keys["arrowup"]||touch.forward;
+const backward=keys["s"]||keys["arrowdown"]||touch.back;
+const left=keys["a"]||keys["arrowleft"]||touch.left;
+const right=keys["d"]||keys["arrowright"]||touch.right;
 
-      if (forward) direction.z -= 1;
-      if (backward) direction.z += 1;
-      if (left) direction.x -= 1;
-      if (right) direction.x += 1;
+moving=forward||backward||left||right;
 
-      if (direction.length() > 0) {
-        direction.normalize();
-        direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
+if(player){
+const direction=new THREE.Vector3();
 
-        player.position.addScaledVector(direction, 7 * delta);
-        player.position.x = THREE.MathUtils.clamp(player.position.x, -105, 105);
-        player.position.z = THREE.MathUtils.clamp(player.position.z, -105, 105);
+if(forward)direction.z-=1;
+if(backward)direction.z+=1;
+if(left)direction.x-=1;
+if(right)direction.x+=1;
 
-        player.rotation.y = Math.atan2(direction.x, direction.z);
-      }
+if(direction.length()>0){
+direction.normalize();
+direction.applyAxisAngle(new THREE.Vector3(0,1,0),yaw);
 
-      const target = new THREE.Vector3(
-        player.position.x + Math.sin(yaw) * 9,
-        player.position.y + 5,
-        player.position.z + Math.cos(yaw) * 9
-      );
+const speed=(touch.run||keys["shift"])?12:7;
+player.position.addScaledVector(direction,speed*delta);
 
-      camera.position.lerp(target, 1 - Math.exp(-5 * delta));
+player.position.x=THREE.MathUtils.clamp(player.position.x,-105,105);
+player.position.z=THREE.MathUtils.clamp(player.position.z,-105,105);
 
-      const lookAt = player.position.clone();
-      lookAt.y += 1.5;
-      camera.lookAt(lookAt);
+player.rotation.y=Math.atan2(direction.x,direction.z);
+}
 
-      document.getElementById("position").textContent =
-        "X: " + player.position.x.toFixed(1) +
-        " | Z: " + player.position.z.toFixed(1);
-    }
+const target=new THREE.Vector3(
+player.position.x+Math.sin(yaw)*9,
+player.position.y+5,
+player.position.z+Math.cos(yaw)*9
+);
 
-    if (mixer) mixer.update(delta);
-    renderer.render(scene, camera);
-  }
+camera.position.lerp(target,1-Math.exp(-5*delta));
 
-  animate();
+const lookAt=player.position.clone();
+lookAt.y+=1.5;
+camera.lookAt(lookAt);
 
-  window.addEventListener("resize", () => {
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
-    renderer.setSize(window.innerWidth, window.innerHeight);
-  });
+document.getElementById("position").textContent=
+"X: "+player.position.x.toFixed(1)+" | Z: "+player.position.z.toFixed(1);
+}
 
-} catch (err) {
-  console.error(err);
-  showError("Erro ao iniciar o 3D: " + err.message);
+if(mixer)mixer.update(delta);
+renderer.render(scene,camera);
+}
+
+animate();
+
+window.addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+
+}catch(err){
+console.error(err);
+showError("Erro ao iniciar o 3D: "+err.message);
 }
 </script>
 </body>
