@@ -1,0 +1,6 @@
+{
+  "appId": "com.marciogame.app",
+  "appName": "MARCIO GAME",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
