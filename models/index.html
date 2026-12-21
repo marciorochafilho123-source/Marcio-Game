@@ -3,371 +3,445 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>MARCIO GAME</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MARCIO GAME 3D</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;overflow:hidden;background:#91c9e8;font-family:Arial}
-canvas{display:block}
-#hud{position:fixed;top:12px;left:12px;color:white;z-index:5;text-shadow:0 2px 5px #000}
-#brand{font-size:21px;color:#36caff;font-weight:bold}
-#status{font-size:12px;margin-top:5px}
-#joystick{position:fixed;bottom:25px;left:25px;width:120px;height:120px;border-radius:50%;background:#ffffff35;border:2px solid #ffffff90;z-index:10;touch-action:none}
-#stick{position:absolute;width:48px;height:48px;left:34px;top:34px;border-radius:50%;background:#36caff}
-#look{position:fixed;right:0;bottom:0;width:48%;height:70%;z-index:4;touch-action:none}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #101820;
+  font-family: Arial, sans-serif;
+  color: white;
+}
+#game { position: fixed; inset: 0; }
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: #101820;
+  text-align: center;
+  padding: 25px;
+}
+#loading h1 { color: #20baff; }
+#status { color: #ddd; font-size: 14px; }
+#error {
+  color: #ff8585;
+  max-width: 320px;
+  font-size: 13px;
+  margin-top: 12px;
+}
+#hud {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  background: #071522bb;
+  border: 1px solid #20baff;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-size: 13px;
+}
+#controls {
+  position: fixed;
+  bottom: 22px;
+  left: 20px;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: 55px 55px 55px;
+  grid-template-rows: 55px 55px;
+  gap: 5px;
+}
+.control {
+  border: 1px solid #52caff;
+  border-radius: 14px;
+  color: white;
+  background: #071d32bb;
+  font-size: 23px;
+  touch-action: none;
+}
+#up { grid-column: 2; }
+#left { grid-column: 1; grid-row: 2; }
+#down { grid-column: 2; grid-row: 2; }
+#right { grid-column: 3; grid-row: 2; }
+#look {
+  position: fixed;
+  right: 18px;
+  bottom: 28px;
+  z-index: 6;
+  width: 90px;
+  height: 90px;
+  border-radius: 50%;
+  border: 2px solid #52caff;
+  background: #071d32aa;
+  color: white;
+  font-size: 12px;
+  touch-action: none;
+}
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
 </head>
+
 <body>
+<div id="game"></div>
+
+<div id="loading">
+  <h1>MARCIO GAME</h1>
+  <p id="status">Carregando mundo 3D...</p>
+  <p id="error"></p>
+</div>
 
 <div id="hud">
- <div id="brand">MARCIO GAME</div>
- <div id="status">Carregando mundo 3D...</div>
+  MARCIO GAME<br>
+  <span id="position">Preparando mundo...</span>
 </div>
-<div id="joystick"><div id="stick"></div></div>
-<div id="look"></div>
+
+<div id="controls">
+  <button class="control" id="up">▲</button>
+  <button class="control" id="left">◀</button>
+  <button class="control" id="down">▼</button>
+  <button class="control" id="right">▶</button>
+</div>
+<button id="look">MOVER<br>CÂMERA</button>
 
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js';
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-import { GLTFLoader } from
-'https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js';
+const status = document.getElementById("status");
+const errorBox = document.getElementById("error");
+const loading = document.getElementById("loading");
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x9bc9e5);
-scene.fog=new THREE.Fog(0x9bc9e5,90,260);
-
-const camera=new THREE.PerspectiveCamera(
-65,innerWidth/innerHeight,0.1,600
-);
-
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setSize(innerWidth,innerHeight);
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-document.body.appendChild(renderer.domElement);
-
-// Iluminação
-scene.add(new THREE.HemisphereLight(0xd7edff,0x53633e,2));
-
-const sun=new THREE.DirectionalLight(0xfff0d5,3);
-sun.position.set(-40,80,30);
-sun.castShadow=true;
-sun.shadow.mapSize.set(2048,2048);
-scene.add(sun);
-
-// Oceano
-const waterGeometry=new THREE.PlaneGeometry(500,500,80,80);
-const water=new THREE.Mesh(
- waterGeometry,
- new THREE.MeshStandardMaterial({
-  color:0x087da6,
-  roughness:.25,
-  metalness:.25
- })
-);
-water.rotation.x=-Math.PI/2;
-water.position.y=-1;
-scene.add(water);
-
-// Terreno
-const terrainGeometry=new THREE.PlaneGeometry(65,65,80,80);
-const pos=terrainGeometry.attributes.position;
-
-for(let i=0;i<pos.count;i++){
- const x=pos.getX(i);
- const y=pos.getY(i);
- const h=1.5+
- Math.sin(x*.22)*1.1+
- Math.cos(y*.18)*.8+
- Math.sin((x+y)*.13)*.6;
- pos.setZ(i,h);
-}
-terrainGeometry.computeVertexNormals();
-
-const terrain=new THREE.Mesh(
- terrainGeometry,
- new THREE.MeshStandardMaterial({
-  color:0x568346,
-  roughness:1
- })
-);
-terrain.rotation.x=-Math.PI/2;
-terrain.receiveShadow=true;
-scene.add(terrain);
-
-// Árvores
-function createTree(x,z,s){
- const trunk=new THREE.Mesh(
-  new THREE.CylinderGeometry(.2*s,.35*s,3*s,10),
-  new THREE.MeshStandardMaterial({color:0x68452b})
- );
- trunk.position.set(x,1.5*s,z);
- trunk.castShadow=true;
- scene.add(trunk);
-
- const leaves=new THREE.Mesh(
-  new THREE.SphereGeometry(1.6*s,14,12),
-  new THREE.MeshStandardMaterial({color:0x286b35,roughness:1})
- );
- leaves.position.set(x,3.4*s,z);
- leaves.castShadow=true;
- scene.add(leaves);
+function showError(message) {
+  status.textContent = "O jogo iniciou com um problema.";
+  errorBox.textContent = message;
 }
 
-for(let i=0;i<65;i++){
- const a=Math.random()*Math.PI*2;
- const r=7+Math.random()*20;
- createTree(Math.cos(a)*r,Math.sin(a)*r,.7+Math.random()*.7);
-}
+let scene, camera, renderer, player, mixer;
+let actions = {};
+let activeAction = null;
+let clock = new THREE.Clock();
+let yaw = 0;
+let moving = false;
 
-// Rochas
-for(let i=0;i<25;i++){
- const rock=new THREE.Mesh(
-  new THREE.DodecahedronGeometry(.7+Math.random(),2),
-  new THREE.MeshStandardMaterial({color:0x77766e,roughness:1})
- );
- const a=Math.random()*Math.PI*2;
- const r=5+Math.random()*23;
- rock.position.set(Math.cos(a)*r,1.5,Math.sin(a)*r);
- rock.castShadow=true;
- scene.add(rock);
-}
+const keys = {};
+const touch = { forward: false, back: false, left: false, right: false };
 
-// Chão inicial
-const floor=new THREE.Mesh(
- new THREE.CircleGeometry(32,64),
- new THREE.MeshStandardMaterial({color:0x568346})
-);
-floor.rotation.x=-Math.PI/2;
-floor.position.y=1.45;
-scene.add(floor);
+try {
+  status.textContent = "Preparando cenário 3D...";
 
-// Grupo do jogador
-const player=new THREE.Group();
-player.position.set(0,1.5,0);
-scene.add(player);
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x8bc8ed);
+  scene.fog = new THREE.Fog(0x8bc8ed, 70, 230);
 
-// Sombra no chão
-const shadow=new THREE.Mesh(
- new THREE.CircleGeometry(1,24),
- new THREE.MeshBasicMaterial({color:0x17251a,transparent:true,opacity:.25})
-);
-shadow.rotation.x=-Math.PI/2;
-shadow.position.y=1.49;
-player.add(shadow);
+  camera = new THREE.PerspectiveCamera(
+    65, window.innerWidth / window.innerHeight, 0.1, 500
+  );
 
-// Modelo humano GLB
-let mixer=null;
-let model=null;
-let walkAction=null;
-let idleAction=null;
-const clock=new THREE.Clock();
+  renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  document.getElementById("game").appendChild(renderer.domElement);
 
-const status=document.getElementById('status');
-const loader=new GLTFLoader();
+  // Iluminação
+  scene.add(new THREE.HemisphereLight(0xd8efff, 0x50603b, 2));
 
-loader.load(
- 'models/Man-base-character.glb',
- function(gltf){
-  model=gltf.scene;
+  const sun = new THREE.DirectionalLight(0xfff0d5, 3);
+  sun.position.set(-40, 70, 35);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  scene.add(sun);
 
-  const box=new THREE.Box3().setFromObject(model);
-  const size=box.getSize(new THREE.Vector3());
+  // Terreno com pequenas elevações
+  const terrainGeometry = new THREE.PlaneGeometry(240, 240, 100, 100);
+  const vertices = terrainGeometry.attributes.position;
 
-  const maxDimension=Math.max(size.x,size.y,size.z);
-  const scale=2.8/maxDimension;
-  model.scale.setScalar(scale);
+  for (let i = 0; i < vertices.count; i++) {
+    const x = vertices.getX(i);
+    const y = vertices.getY(i);
+    const h =
+      Math.sin(x * 0.045) * 1.8 +
+      Math.cos(y * 0.055) * 1.5 +
+      Math.sin((x + y) * 0.025) * 2;
+    vertices.setZ(i, h);
+  }
 
-  const scaledBox=new THREE.Box3().setFromObject(model);
-  model.position.y-=scaledBox.min.y;
+  terrainGeometry.computeVertexNormals();
+  const ground = new THREE.Mesh(
+    terrainGeometry,
+    new THREE.MeshStandardMaterial({
+      color: 0x527c43,
+      roughness: 1
+    })
+  );
+  ground.rotation.x = -Math.PI / 2;
+  ground.receiveShadow = true;
+  scene.add(ground);
 
-  model.traverse(obj=>{
-   if(obj.isMesh){
-    obj.castShadow=true;
-    obj.receiveShadow=true;
-   }
+  // Água
+  const water = new THREE.Mesh(
+    new THREE.PlaneGeometry(240, 240),
+    new THREE.MeshStandardMaterial({
+      color: 0x287fba,
+      roughness: 0.22,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.85
+    })
+  );
+  water.rotation.x = -Math.PI / 2;
+  water.position.y = -1.8;
+  scene.add(water);
+
+  // Árvores
+  function makeTree(x, z, scale = 1) {
+    const tree = new THREE.Group();
+
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.4, 3, 7),
+      new THREE.MeshStandardMaterial({ color: 0x65452c })
+    );
+    trunk.position.y = 1.5;
+    trunk.castShadow = true;
+    tree.add(trunk);
+
+    const leaves = new THREE.Mesh(
+      new THREE.ConeGeometry(2, 5, 8),
+      new THREE.MeshStandardMaterial({ color: 0x285d32 })
+    );
+    leaves.position.y = 4.5;
+    leaves.castShadow = true;
+    tree.add(leaves);
+
+    tree.position.set(x, 0, z);
+    tree.scale.setScalar(scale);
+    scene.add(tree);
+  }
+
+  for (let i = 0; i < 100; i++) {
+    const x = (Math.random() - 0.5) * 190;
+    const z = (Math.random() - 0.5) * 190;
+    if (Math.abs(x) < 12 && Math.abs(z) < 12) continue;
+    makeTree(x, z, 0.7 + Math.random() * 0.7);
+  }
+
+  // Pedras
+  for (let i = 0; i < 45; i++) {
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(1 + Math.random() * 1.3, 1),
+      new THREE.MeshStandardMaterial({ color: 0x777c7d, roughness: 1 })
+    );
+    rock.position.set(
+      (Math.random() - 0.5) * 180,
+      0.6,
+      (Math.random() - 0.5) * 180
+    );
+    rock.scale.y = 0.65;
+    rock.castShadow = true;
+    scene.add(rock);
+  }
+
+  // Personagem
+  player = new THREE.Group();
+  player.position.set(0, 0, 0);
+  scene.add(player);
+
+  status.textContent = "Carregando personagem 3D...";
+
+  const loader = new GLTFLoader();
+
+  loader.load(
+    "./models/Man-base-character.glb",
+
+    (gltf) => {
+      const model = gltf.scene;
+
+      const box = new THREE.Box3().setFromObject(model);
+      const size = new THREE.Vector3();
+      box.getSize(size);
+
+      const maxDimension = Math.max(size.x, size.y, size.z);
+      if (maxDimension > 0) {
+        model.scale.setScalar(2.8 / maxDimension);
+      }
+
+      const scaledBox = new THREE.Box3().setFromObject(model);
+      model.position.y -= scaledBox.min.y;
+
+      model.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+
+      player.add(model);
+
+      if (gltf.animations && gltf.animations.length) {
+        mixer = new THREE.AnimationMixer(model);
+
+        gltf.animations.forEach((clip) => {
+          actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+        });
+
+        const idle = gltf.animations.find(a =>
+          /idle|stand|breath/i.test(a.name)
+        ) || gltf.animations[0];
+
+        activeAction = mixer.clipAction(idle);
+        activeAction.play();
+      }
+
+      status.textContent = "Mundo 3D pronto!";
+      setTimeout(() => loading.style.display = "none", 700);
+    },
+
+    (progress) => {
+      if (progress.total > 0) {
+        const percent = Math.round(progress.loaded / progress.total * 100);
+        status.textContent = "Carregando personagem: " + percent + "%";
+      }
+    },
+
+    (err) => {
+      console.error(err);
+      showError(
+        "Não foi possível carregar models/Man-base-character.glb. " +
+        "Confira se o arquivo está na pasta models e se o GitHub Pages está publicado."
+      );
+    }
+  );
+
+  // Controles de teclado
+  window.addEventListener("keydown", e => {
+    keys[e.key.toLowerCase()] = true;
+  });
+  window.addEventListener("keyup", e => {
+    keys[e.key.toLowerCase()] = false;
   });
 
-  player.add(model);
-
-  if(gltf.animations.length){
-   mixer=new THREE.AnimationMixer(model);
-
-   const idle=gltf.animations.find(a=>
-    /idle|stand/i.test(a.name)
-   );
-
-   const walk=gltf.animations.find(a=>
-    /walk|run/i.test(a.name)
-   );
-
-   if(idle){
-    idleAction=mixer.clipAction(idle);
-    idleAction.play();
-   }
-
-   if(walk){
-    walkAction=mixer.clipAction(walk);
-   }
+  function bindButton(id, property) {
+    const button = document.getElementById(id);
+    button.addEventListener("pointerdown", e => {
+      e.preventDefault();
+      touch[property] = true;
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(event => {
+      button.addEventListener(event, () => touch[property] = false);
+    });
   }
 
-  status.textContent='Personagem 3D carregado!';
- },
- undefined,
- function(error){
-  console.error(error);
-  status.textContent='Erro ao carregar personagem. Confira o arquivo GLB.';
- }
-);
+  bindButton("up", "forward");
+  bindButton("down", "back");
+  bindButton("left", "left");
+  bindButton("right", "right");
 
-// Câmera
-let yaw=0;
-let pitch=.2;
+  // Câmera: arrastar o botão direito para olhar ao redor
+  const look = document.getElementById("look");
+  let lastX = null;
 
-function updateCamera(){
- const d=7;
- camera.position.set(
-  player.position.x+Math.sin(yaw)*d,
-  player.position.y+3+pitch*2,
-  player.position.z+Math.cos(yaw)*d
- );
- camera.lookAt(
-  player.position.x,
-  player.position.y+1.3,
-  player.position.z
- );
-}
+  look.addEventListener("pointerdown", e => {
+    lastX = e.clientX;
+    look.setPointerCapture(e.pointerId);
+  });
 
-// Joystick
-const joy=document.getElementById('joystick');
-const stick=document.getElementById('stick');
-let moveX=0,moveY=0,joyId=null;
+  look.addEventListener("pointermove", e => {
+    if (lastX !== null) {
+      yaw -= (e.clientX - lastX) * 0.008;
+      lastX = e.clientX;
+    }
+  });
 
-joy.addEventListener('pointerdown',e=>{
- joyId=e.pointerId;
- joy.setPointerCapture(e.pointerId);
- joyMove(e);
-});
+  look.addEventListener("pointerup", () => lastX = null);
+  look.addEventListener("pointercancel", () => lastX = null);
 
-joy.addEventListener('pointermove',e=>{
- if(e.pointerId===joyId)joyMove(e);
-});
+  // Animação
+  function animate() {
+    requestAnimationFrame(animate);
 
-function joyMove(e){
- const r=joy.getBoundingClientRect();
- let x=e.clientX-r.left-r.width/2;
- let y=e.clientY-r.top-r.height/2;
- const d=Math.hypot(x,y);
- if(d>35){x=x/d*35;y=y/d*35}
- moveX=x/35;
- moveY=y/35;
- stick.style.transform=`translate(${x}px,${y}px)`;
-}
+    const delta = Math.min(clock.getDelta(), 0.05);
 
-function resetJoy(){
- joyId=null;
- moveX=0;
- moveY=0;
- stick.style.transform='translate(0,0)';
-}
-joy.addEventListener('pointerup',resetJoy);
-joy.addEventListener('pointercancel',resetJoy);
+    const forward =
+      keys["w"] || keys["arrowup"] || touch.forward;
+    const backward =
+      keys["s"] || keys["arrowdown"] || touch.back;
+    const left =
+      keys["a"] || keys["arrowleft"] || touch.left;
+    const right =
+      keys["d"] || keys["arrowright"] || touch.right;
 
-// Câmera por toque
-const look=document.getElementById('look');
-let lookId=null,lastX=0,lastY=0;
+    moving = forward || backward || left || right;
 
-look.addEventListener('pointerdown',e=>{
- lookId=e.pointerId;
- look.setPointerCapture(e.pointerId);
- lastX=e.clientX;
- lastY=e.clientY;
-});
+    if (player) {
+      const direction = new THREE.Vector3();
 
-look.addEventListener('pointermove',e=>{
- if(e.pointerId!==lookId)return;
- yaw-=(e.clientX-lastX)*.006;
- pitch=Math.max(-.3,Math.min(1,pitch-(e.clientY-lastY)*.004));
- lastX=e.clientX;
- lastY=e.clientY;
-});
+      if (forward) direction.z -= 1;
+      if (backward) direction.z += 1;
+      if (left) direction.x -= 1;
+      if (right) direction.x += 1;
 
-look.addEventListener('pointerup',()=>lookId=null);
+      if (direction.length() > 0) {
+        direction.normalize();
+        direction.applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw);
 
-// Teclado
-const keys={};
-addEventListener('keydown',e=>keys[e.key.toLowerCase()]=true);
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+        player.position.addScaledVector(direction, 7 * delta);
+        player.position.x = THREE.MathUtils.clamp(player.position.x, -105, 105);
+        player.position.z = THREE.MathUtils.clamp(player.position.z, -105, 105);
 
-// Loop
-function animate(){
- requestAnimationFrame(animate);
+        player.rotation.y = Math.atan2(direction.x, direction.z);
+      }
 
- const dt=Math.min(clock.getDelta(),.05);
- let x=moveX;
- let y=moveY;
+      const target = new THREE.Vector3(
+        player.position.x + Math.sin(yaw) * 9,
+        player.position.y + 5,
+        player.position.z + Math.cos(yaw) * 9
+      );
 
- if(keys.w)y=-1;
- if(keys.s)y=1;
- if(keys.a)x=-1;
- if(keys.d)x=1;
+      camera.position.lerp(target, 1 - Math.exp(-5 * delta));
 
- const moving=Math.abs(x)+Math.abs(y)>.1;
+      const lookAt = player.position.clone();
+      lookAt.y += 1.5;
+      camera.lookAt(lookAt);
 
- const speed=7*dt;
- player.position.x+=(x*Math.cos(yaw)-y*Math.sin(yaw))*speed;
- player.position.z+=(x*Math.sin(yaw)+y*Math.cos(yaw))*speed;
+      document.getElementById("position").textContent =
+        "X: " + player.position.x.toFixed(1) +
+        " | Z: " + player.position.z.toFixed(1);
+    }
 
- const distance=Math.hypot(player.position.x,player.position.z);
- if(distance>25){
-  player.position.x*=25/distance;
-  player.position.z*=25/distance;
- }
-
- if(moving){
-  player.rotation.y=yaw+Math.PI;
- }
-
- if(mixer){
-  mixer.update(dt);
-
-  if(moving&&walkAction){
-   idleAction?.fadeOut(.2);
-   walkAction.reset().fadeIn(.2).play();
-  }else if(walkAction&&walkAction.isRunning()){
-   walkAction.fadeOut(.2);
-   idleAction?.reset().fadeIn(.2).play();
+    if (mixer) mixer.update(delta);
+    renderer.render(scene, camera);
   }
- }
 
- const p=waterGeometry.attributes.position;
- for(let i=0;i<p.count;i++){
-  const a=p.getX(i);
-  const b=p.getY(i);
-  p.setZ(i,
-   Math.sin(a*.12+clock.elapsedTime)*.12+
-   Math.cos(b*.16+clock.elapsedTime*.8)*.09
-  );
- }
- p.needsUpdate=true;
- waterGeometry.computeVertexNormals();
+  animate();
 
- updateCamera();
- renderer.render(scene,camera);
+  window.addEventListener("resize", () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+} catch (err) {
+  console.error(err);
+  showError("Erro ao iniciar o 3D: " + err.message);
 }
-
-updateCamera();
-animate();
-
-addEventListener('resize',()=>{
- camera.aspect=innerWidth/innerHeight;
- camera.updateProjectionMatrix();
- renderer.setSize(innerWidth,innerHeight);
-});
 </script>
 </body>
 </html>
