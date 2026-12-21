@@ -27,7 +27,11 @@ jobs:
 
       - name: Instalar dependências
         run: npm install
-
+      - name: Preparar arquivos do jogo
+        run: |
+          mkdir -p www/models
+          cp index.html www/index.html
+          cp -r models/. www/models/
       - name: Gerar projeto Android
         run: npx cap add android
 
